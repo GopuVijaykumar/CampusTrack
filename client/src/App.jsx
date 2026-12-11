@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import "./App.css";
 
-const API_URL = "http://localhost:5000/api/internships";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const API_URL = `${API_BASE_URL.replace(/\/$/, "")}/api/internships`;
 
 const initialForm = {
   companyName: "",
@@ -15,9 +17,15 @@ const initialForm = {
   notes: ""
 };
 
+const fetchInternships = async () => {
+  const response = await axios.get(API_URL);
+  return response.data.data || [];
+};
+
 function App() {
   const [internships, setInternships] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
@@ -26,21 +34,49 @@ function App() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [activePage, setActivePage] = useState("Dashboard");
 
-  const fetchInternships = async () => {
+  const refreshInternships = async () => {
     try {
-      const response = await axios.get(API_URL);
-      setInternships(response.data.data || []);
+      setInternships(await fetchInternships());
+      setLoadError(false);
     } catch (error) {
       console.error("Error fetching internships:", error);
-      alert("Unable to load internship applications.");
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchInternships();
+    let ignore = false;
+
+    const loadInternships = async () => {
+      try {
+        const data = await fetchInternships();
+        if (!ignore) {
+          setInternships(data);
+          setLoadError(false);
+        }
+      } catch (error) {
+        if (!ignore) {
+          console.error("Error fetching internships:", error);
+          setLoadError(true);
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    loadInternships();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
+
+  const handleRetry = async () => {
+    setLoading(true);
+    await refreshInternships();
+  };
 
   const navigateTo = (page) => {
     setActivePage(page);
@@ -88,7 +124,7 @@ function App() {
     try {
       await axios.delete(`${API_URL}/${id}`);
       alert("Internship application deleted successfully!");
-      await fetchInternships();
+      await refreshInternships();
     } catch (error) {
       console.error("Error deleting internship:", error);
       alert("Unable to delete application.");
@@ -117,7 +153,7 @@ function App() {
       setForm(initialForm);
       setShowForm(false);
 
-      await fetchInternships();
+      await refreshInternships();
     } catch (error) {
       console.error("Error saving internship:", error);
       alert(
@@ -301,6 +337,13 @@ function App() {
 
               {loading ? (
                 <p>Loading applications...</p>
+              ) : loadError ? (
+                <div role="alert">
+                  <p>Unable to load internship applications. Please try again.</p>
+                  <button className="add-button" onClick={handleRetry}>
+                    Retry
+                  </button>
+                </div>
               ) : internships.length === 0 ? (
                 <p>No applications found. Add your first internship!</p>
               ) : (
@@ -505,6 +548,13 @@ function App() {
 
             {loading ? (
               <p>Loading applications...</p>
+            ) : loadError ? (
+              <div role="alert">
+                <p>Unable to load internship applications. Please try again.</p>
+                <button className="add-button" onClick={handleRetry}>
+                  Retry
+                </button>
+              </div>
             ) : filteredInternships.length === 0 ? (
               <p>
                 {searchTerm || statusFilter !== "All"

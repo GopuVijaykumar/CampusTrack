@@ -1,8 +1,27 @@
 
 import express from "express";
+import mongoose from "mongoose";
 import Internship from "../models/Internship.js";
 
 const router = express.Router();
+
+const sendApiError = (res, error) => {
+  if (
+    error instanceof mongoose.Error.ValidationError ||
+    error instanceof mongoose.Error.CastError
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid request data"
+    });
+  }
+
+  console.error("Internship API error:", error);
+  return res.status(500).json({
+    success: false,
+    message: "Internal server error"
+  });
+};
 
 // POST: Add a new internship
 router.post("/", async (req, res) => {
@@ -15,10 +34,7 @@ router.post("/", async (req, res) => {
       data: internship
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
+    return sendApiError(res, error);
   }
 });
 
@@ -35,10 +51,7 @@ router.get("/", async (req, res) => {
       data: internships
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    return sendApiError(res, error);
   }
 });
 // PUT: Update an internship
@@ -66,10 +79,7 @@ router.put("/:id", async (req, res) => {
       data: internship
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
+    return sendApiError(res, error);
   }
 });
 // DELETE: Remove an internship
@@ -91,10 +101,7 @@ router.delete("/:id", async (req, res) => {
       message: "Internship deleted successfully"
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
+    return sendApiError(res, error);
   }
 });
 export default router;
