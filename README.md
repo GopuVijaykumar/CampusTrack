@@ -1,58 +1,66 @@
 
-# CampusTrack – Campus Internship & Placement Tracker
+# CampusTrack – Internship Manager
 
-CampusTrack is a MERN stack web application designed to help students manage and track their internship and placement applications in one place.
+CampusTrack is a MERN stack web application designed to help students manage and track their internship applications in one place.
 
 ## Features
 
-- Dashboard with application statistics.
-- Add new internship applications.
-- View all internship applications.
-- Edit existing application details.
-- Delete internship applications.
-- Search applications by company name or job role.
-- Filter applications by status.
-- Track application dates and interview dates.
-- Add notes for each application.
-- Store application data in MongoDB.
+- Dashboard with application statistics
+- Application status breakdown chart
+- Add new internship applications
+- Edit existing applications
+- Delete applications
+- Search by company name or job role
+- Filter applications by status
+- Track application and interview dates
+- Store application notes
+- MongoDB database integration
+- Responsive user interface
 
-## Technologies Used
+## Technology Stack
 
 ### Frontend
 - React.js
 - Vite
 - Axios
-- HTML
-- CSS
-- JavaScript
+- CSS3
 
 ### Backend
 - Node.js
 - Express.js
-- MongoDB
 - Mongoose
-- REST API
+
+### Database
+- MongoDB
 
 ## Project Structure
 
+```text
 CampusTrack/
-- client/ – React frontend
-- server/ – Express backend
-- server/models/ – MongoDB schemas
-- server/routes/ – API routes
-- README.md – Project documentation
-- .gitignore – Git ignored files
+├── client/
+│   └── src/
+│       ├── App.jsx
+│       ├── App.css
+│       └── main.jsx
+├── server/
+│   ├── models/
+│   ├── routes/
+│   ├── .env
+│   └── server.js
+├── .gitignore
+└── README.md
+```
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/GopuVijaykumar/CampusTrack.git
 cd CampusTrack
 ```
 
-### 2. Backend Setup
+### 2. Backend setup
 
 ```bash
 cd server
@@ -72,7 +80,7 @@ Start the backend:
 npm run dev
 ```
 
-### 3. Frontend Setup
+### 3. Frontend setup
 
 Open another terminal:
 
@@ -84,15 +92,7 @@ npm run dev
 
 Open the application at:
 
-http://localhost:5173/
-
-## Database
-
-Database: MongoDB
-
-Database Name: campustrack
-
-Collection: internships
+http://localhost:5173
 
 ## API Endpoints
 
@@ -102,39 +102,23 @@ Collection: internships
 | POST | /api/internships | Add an application |
 | PUT | /api/internships/:id | Update an application |
 | DELETE | /api/internships/:id | Delete an application |
-| GET | /api/health | Check backend status |
+| GET | /api/health | Check server status |
 
-## Application Status
+## Application Statuses
 
 - Applied
 - Interview
 - Selected
 - Rejected
 
-## Testing
+## Database
 
-The following operations were tested:
+CampusTrack uses MongoDB to store internship application details.
 
-- Backend health check.
-- Adding internship applications.
-- Retrieving internship applications.
-- Updating application details.
-- Deleting applications.
-- Searching by company and role.
-- Filtering by application status.
-- Dashboard statistics.
+Database name: `campustrack`
 
-## Future Enhancements
-
-- Student authentication and login.
-- Email notifications for interview dates.
-- Placement analytics and reports.
-- Resume management.
-- Deployment to a cloud platform.
+Collection name: `applications`
 
 ## Author
 
-Developed as a MERN Stack internship project.
-
-**Project Name:** CampusTrack  
-**Category:** Full Stack Web Development
+Developed as an internship project.
