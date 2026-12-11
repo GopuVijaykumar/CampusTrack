@@ -6,9 +6,21 @@ import mongoose from "mongoose";
 
 dotenv.config();
 
+const requiredEnvironmentVariables = ["MONGODB_URI", "CLIENT_ORIGIN"];
+const missingEnvironmentVariables = requiredEnvironmentVariables.filter(
+  (name) => !process.env[name]?.trim()
+);
+
+if (missingEnvironmentVariables.length > 0) {
+  console.error(
+    `Missing required environment variables: ${missingEnvironmentVariables.join(", ")}`
+  );
+  process.exit(1);
+}
+
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
 app.use(express.json());
 app.use("/api/internships", internshipRoutes);
 app.get("/", (req, res) => {
