@@ -24,12 +24,12 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [activePage, setActivePage] = useState("Dashboard");
 
-  // Fetch all internship applications
   const fetchInternships = async () => {
     try {
       const response = await axios.get(API_URL);
-      setInternships(response.data.data);
+      setInternships(response.data.data || []);
     } catch (error) {
       console.error("Error fetching internships:", error);
       alert("Unable to load internship applications.");
@@ -42,7 +42,13 @@ function App() {
     fetchInternships();
   }, []);
 
-  // Handle form input changes
+  const navigateTo = (page) => {
+    setActivePage(page);
+    setShowForm(false);
+    setEditingId(null);
+    setForm(initialForm);
+  };
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -52,7 +58,6 @@ function App() {
     }));
   };
 
-  // Edit an internship
   const handleEdit = (item) => {
     setForm({
       companyName: item.companyName,
@@ -70,9 +75,9 @@ function App() {
 
     setEditingId(item._id);
     setShowForm(true);
+    setActivePage("Applications");
   };
 
-  // Delete an internship
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this application?"
@@ -90,7 +95,6 @@ function App() {
     }
   };
 
-  // Add or update an internship
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -112,6 +116,7 @@ function App() {
       setEditingId(null);
       setForm(initialForm);
       setShowForm(false);
+
       await fetchInternships();
     } catch (error) {
       console.error("Error saving internship:", error);
@@ -124,7 +129,6 @@ function App() {
     }
   };
 
-  // Search and status filtering
   const filteredInternships = internships.filter((item) => {
     const search = searchTerm.toLowerCase();
 
@@ -138,317 +142,452 @@ function App() {
     return matchesSearch && matchesStatus;
   });
 
-  // Dashboard statistics
   const stats = {
     total: internships.length,
-    applied: internships.filter(
-      (item) => item.status === "Applied"
-    ).length,
-    interview: internships.filter(
-      (item) => item.status === "Interview"
-    ).length,
-    selected: internships.filter(
-      (item) => item.status === "Selected"
-    ).length
+    applied: internships.filter((item) => item.status === "Applied").length,
+    interview: internships.filter((item) => item.status === "Interview").length,
+    selected: internships.filter((item) => item.status === "Selected").length,
+    rejected: internships.filter((item) => item.status === "Rejected").length
   };
+
+  const statusData = [
+    {
+      label: "Applied",
+      count: stats.applied,
+      className: "applied-bar"
+    },
+    {
+      label: "Interview",
+      count: stats.interview,
+      className: "interview-bar"
+    },
+    {
+      label: "Selected",
+      count: stats.selected,
+      className: "selected-bar"
+    },
+    {
+      label: "Rejected",
+      count: stats.rejected,
+      className: "rejected-bar"
+    }
+  ];
 
   return (
     <div className="app-container">
-
-      {/* Sidebar */}
       <aside className="sidebar">
         <h2>CampusTrack</h2>
         <p className="sidebar-subtitle">Internship Manager</p>
 
         <nav>
-          <p className="active">Dashboard</p>
-          <p>My Applications</p>
-          <p>Settings</p>
+          <p
+            className={activePage === "Dashboard" ? "active" : ""}
+            onClick={() => navigateTo("Dashboard")}
+          >
+            Dashboard
+          </p>
+
+          <p
+            className={activePage === "Applications" ? "active" : ""}
+            onClick={() => navigateTo("Applications")}
+          >
+            My Applications
+          </p>
+
+          <p
+            className={activePage === "Settings" ? "active" : ""}
+            onClick={() => navigateTo("Settings")}
+          >
+            Settings
+          </p>
         </nav>
       </aside>
 
-      {/* Main Content */}
       <main className="main-content">
-
-        {/* Header */}
         <header className="topbar">
           <div>
-            <h1>Dashboard</h1>
-            <p>Track your internship and placement journey.</p>
+            <h1>
+              {activePage === "Dashboard"
+                ? "Dashboard"
+                : activePage === "Applications"
+                  ? "My Applications"
+                  : "Settings"}
+            </h1>
+
+            <p>
+              {activePage === "Dashboard"
+                ? "Track your internship and placement journey."
+                : activePage === "Applications"
+                  ? "Manage all your internship applications."
+                  : "Manage your CampusTrack preferences."}
+            </p>
           </div>
 
           <span className="user-avatar">V</span>
         </header>
 
-        {/* Dashboard Statistics */}
-        <section className="stats-grid">
+        {/* DASHBOARD PAGE */}
+        {activePage === "Dashboard" && (
+          <>
+            <section className="stats-grid">
+              <div className="stat-card">
+                <p>Total Applications</p>
+                <h2>{stats.total}</h2>
+              </div>
 
-          <div className="stat-card">
-            <p>Total Applications</p>
-            <h2>{stats.total}</h2>
-          </div>
+              <div className="stat-card">
+                <p>Applied</p>
+                <h2>{stats.applied}</h2>
+              </div>
 
-          <div className="stat-card">
-            <p>Applied</p>
-            <h2>{stats.applied}</h2>
-          </div>
+              <div className="stat-card">
+                <p>Interviews</p>
+                <h2>{stats.interview}</h2>
+              </div>
 
-          <div className="stat-card">
-            <p>Interviews</p>
-            <h2>{stats.interview}</h2>
-          </div>
+              <div className="stat-card">
+                <p>Selected</p>
+                <h2>{stats.selected}</h2>
+              </div>
+            </section>
 
-          <div className="stat-card">
-            <p>Selected</p>
-            <h2>{stats.selected}</h2>
-          </div>
+            {/* APPLICATION STATUS CHART */}
+            <section className="chart-section">
+              <div className="section-heading">
+                <div>
+                  <h2>Application Status Breakdown</h2>
+                  <p>
+                    Overview of your internship application progress.
+                  </p>
+                </div>
+              </div>
 
-        </section>
+              {statusData.map((item) => (
+                <div className="chart-row" key={item.label}>
+                  <div className="chart-label">
+                    <span>{item.label}</span>
+                    <strong>{item.count}</strong>
+                  </div>
 
-        {/* Applications Section */}
-        <section className="applications-section">
+                  <div className="chart-track">
+                    <div
+                      className={`chart-fill ${item.className}`}
+                      style={{
+                        width: stats.total
+                          ? `${(item.count / stats.total) * 100}%`
+                          : "0%"
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
 
-          <div className="section-heading">
-            <div>
-              <h2>Recent Applications</h2>
-              <p>Your latest internship applications.</p>
-            </div>
-
-            <button
-              className="add-button"
-              onClick={() => {
-                if (showForm) {
-                  setEditingId(null);
-                  setForm(initialForm);
-                } else {
-                  setEditingId(null);
-                  setForm(initialForm);
-                }
-
-                setShowForm(!showForm);
-              }}
-            >
-              {showForm ? "Close Form" : "+ Add Internship"}
-            </button>
-          </div>
-
-          {/* Add / Edit Form */}
-          {showForm && (
-            <form
-              className="internship-form"
-              onSubmit={handleSubmit}
-            >
-
-              <h3>
-                {editingId ? "Edit Internship" : "Add New Internship"}
-              </h3>
-
-              <div className="form-grid">
-
-                <div className="form-group">
-                  <label>Company Name *</label>
-                  <input
-                    type="text"
-                    name="companyName"
-                    value={form.companyName}
-                    onChange={handleChange}
-                    placeholder="Enter company name"
-                    required
-                  />
+            {/* RECENT APPLICATIONS */}
+            <section className="applications-section">
+              <div className="section-heading">
+                <div>
+                  <h2>Recent Applications</h2>
+                  <p>Your latest internship applications.</p>
                 </div>
 
-                <div className="form-group">
-                  <label>Job Role *</label>
-                  <input
-                    type="text"
-                    name="role"
-                    value={form.role}
-                    onChange={handleChange}
-                    placeholder="Enter job role"
-                    required
-                  />
-                </div>
+                <button
+                  className="add-button"
+                  onClick={() => navigateTo("Applications")}
+                >
+                  View Applications
+                </button>
+              </div>
 
-                <div className="form-group">
-                  <label>Location</label>
-                  <input
-                    type="text"
-                    name="location"
-                    value={form.location}
-                    onChange={handleChange}
-                    placeholder="Enter location"
-                  />
-                </div>
+              {loading ? (
+                <p>Loading applications...</p>
+              ) : internships.length === 0 ? (
+                <p>No applications found. Add your first internship!</p>
+              ) : (
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Company</th>
+                        <th>Role</th>
+                        <th>Location</th>
+                        <th>Application Date</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
 
-                <div className="form-group">
-                  <label>Application Date</label>
-                  <input
-                    type="date"
-                    name="applicationDate"
-                    value={form.applicationDate}
-                    onChange={handleChange}
-                  />
+                    <tbody>
+                      {internships.slice(0, 5).map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.companyName}</td>
+                          <td>{item.role}</td>
+                          <td>{item.location || "Not specified"}</td>
+                          <td>
+                            {new Date(
+                              item.applicationDate
+                            ).toLocaleDateString()}
+                          </td>
+                          <td>
+                            <span
+                              className={`status ${item.status.toLowerCase()}`}
+                            >
+                              {item.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
+              )}
+            </section>
+          </>
+        )}
 
-                <div className="form-group">
-                  <label>Status</label>
-                  <select
-                    name="status"
-                    value={form.status}
-                    onChange={handleChange}
-                  >
-                    <option value="Applied">Applied</option>
-                    <option value="Interview">Interview</option>
-                    <option value="Selected">Selected</option>
-                    <option value="Rejected">Rejected</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Interview Date</label>
-                  <input
-                    type="date"
-                    name="interviewDate"
-                    value={form.interviewDate}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div className="form-group full-width">
-                  <label>Notes</label>
-                  <textarea
-                    name="notes"
-                    value={form.notes}
-                    onChange={handleChange}
-                    placeholder="Add additional notes"
-                    rows="3"
-                  />
-                </div>
-
+        {/* APPLICATIONS PAGE */}
+        {activePage === "Applications" && (
+          <section className="applications-section">
+            <div className="section-heading">
+              <div>
+                <h2>My Internship Applications</h2>
+                <p>Manage, search and track your applications.</p>
               </div>
 
               <button
-                type="submit"
                 className="add-button"
-                disabled={saving}
+                onClick={() => {
+                  if (showForm) {
+                    setEditingId(null);
+                    setForm(initialForm);
+                  } else {
+                    setEditingId(null);
+                    setForm(initialForm);
+                  }
+
+                  setShowForm(!showForm);
+                }}
               >
-                {saving
-                  ? "Saving..."
-                  : editingId
-                    ? "Update Application"
-                    : "Save Application"}
+                {showForm ? "Close Form" : "+ Add Internship"}
               </button>
-
-            </form>
-          )}
-
-          {/* Search and Filter */}
-          <div className="filter-container">
-
-            <input
-              type="text"
-              placeholder="Search company or job role..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
-
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="All">All Statuses</option>
-              <option value="Applied">Applied</option>
-              <option value="Interview">Interview</option>
-              <option value="Selected">Selected</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-
-            <button
-              className="reset-button"
-              onClick={() => {
-                setSearchTerm("");
-                setStatusFilter("All");
-              }}
-            >
-              Reset
-            </button>
-
-          </div>
-
-          {/* Applications Table */}
-          {loading ? (
-            <p>Loading applications...</p>
-          ) : filteredInternships.length === 0 ? (
-            <p>
-              {searchTerm || statusFilter !== "All"
-                ? "No matching applications found."
-                : "No applications found. Add your first internship!"}
-            </p>
-          ) : (
-
-            <div className="table-wrapper">
-
-              <table>
-                <thead>
-                  <tr>
-                    <th>Company</th>
-                    <th>Role</th>
-                    <th>Location</th>
-                    <th>Application Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredInternships.map((item) => (
-                    <tr key={item._id}>
-
-                      <td>{item.companyName}</td>
-
-                      <td>{item.role}</td>
-
-                      <td>{item.location || "Not specified"}</td>
-
-                      <td>
-                        {new Date(
-                          item.applicationDate
-                        ).toLocaleDateString()}
-                      </td>
-
-                      <td>
-                        <span
-                          className={`status ${item.status.toLowerCase()}`}
-                        >
-                          {item.status}
-                        </span>
-                      </td>
-
-                      <td>
-                        <button
-                          className="edit-button"
-                          onClick={() => handleEdit(item)}
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          className="delete-button"
-                          onClick={() => handleDelete(item._id)}
-                        >
-                          Delete
-                        </button>
-                      </td>
-
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
             </div>
-          )}
 
-        </section>
+            {showForm && (
+              <form className="internship-form" onSubmit={handleSubmit}>
+                <h3>
+                  {editingId ? "Edit Internship" : "Add New Internship"}
+                </h3>
+
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Company Name *</label>
+                    <input
+                      type="text"
+                      name="companyName"
+                      value={form.companyName}
+                      onChange={handleChange}
+                      placeholder="Enter company name"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Job Role *</label>
+                    <input
+                      type="text"
+                      name="role"
+                      value={form.role}
+                      onChange={handleChange}
+                      placeholder="Enter job role"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Location</label>
+                    <input
+                      type="text"
+                      name="location"
+                      value={form.location}
+                      onChange={handleChange}
+                      placeholder="Enter location"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Application Date</label>
+                    <input
+                      type="date"
+                      name="applicationDate"
+                      value={form.applicationDate}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Status</label>
+                    <select
+                      name="status"
+                      value={form.status}
+                      onChange={handleChange}
+                    >
+                      <option value="Applied">Applied</option>
+                      <option value="Interview">Interview</option>
+                      <option value="Selected">Selected</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Interview Date</label>
+                    <input
+                      type="date"
+                      name="interviewDate"
+                      value={form.interviewDate}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="form-group full-width">
+                    <label>Notes</label>
+                    <textarea
+                      name="notes"
+                      value={form.notes}
+                      onChange={handleChange}
+                      placeholder="Add additional notes"
+                      rows="3"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="add-button"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Update Application"
+                      : "Save Application"}
+                </button>
+              </form>
+            )}
+
+            <div className="filter-container">
+              <input
+                type="text"
+                placeholder="Search company or job role..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
+
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="All">All Statuses</option>
+                <option value="Applied">Applied</option>
+                <option value="Interview">Interview</option>
+                <option value="Selected">Selected</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+
+              <button
+                className="reset-button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("All");
+                }}
+              >
+                Reset
+              </button>
+            </div>
+
+            {loading ? (
+              <p>Loading applications...</p>
+            ) : filteredInternships.length === 0 ? (
+              <p>
+                {searchTerm || statusFilter !== "All"
+                  ? "No matching applications found."
+                  : "No applications found. Add your first internship!"}
+              </p>
+            ) : (
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Role</th>
+                      <th>Location</th>
+                      <th>Application Date</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredInternships.map((item) => (
+                      <tr key={item._id}>
+                        <td>{item.companyName}</td>
+                        <td>{item.role}</td>
+                        <td>{item.location || "Not specified"}</td>
+                        <td>
+                          {new Date(
+                            item.applicationDate
+                          ).toLocaleDateString()}
+                        </td>
+                        <td>
+                          <span
+                            className={`status ${item.status.toLowerCase()}`}
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            className="edit-button"
+                            onClick={() => handleEdit(item)}
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            className="delete-button"
+                            onClick={() => handleDelete(item._id)}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* SETTINGS PAGE */}
+        {activePage === "Settings" && (
+          <section className="applications-section">
+            <div className="section-heading">
+              <div>
+                <h2>Settings</h2>
+                <p>CampusTrack application information.</p>
+              </div>
+            </div>
+
+            <div className="settings-content">
+              <h3>Application Details</h3>
+              <p><strong>Project:</strong> CampusTrack</p>
+              <p><strong>Category:</strong> Internship Manager</p>
+              <p><strong>Frontend:</strong> React.js</p>
+              <p><strong>Backend:</strong> Node.js and Express.js</p>
+              <p><strong>Database:</strong> MongoDB</p>
+              <p><strong>Version:</strong> 1.0.0</p>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
